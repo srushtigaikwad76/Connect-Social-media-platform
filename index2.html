@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Connect - Social Media Platform</title>
+
+<style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f2f5;
+}
+
+header {
+    background: #405de6;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+nav {
+    background: #263b80;
+    padding: 12px;
+    text-align: center;
+}
+
+nav button {
+    background: white;
+    color: #263b80;
+    padding: 10px 20px;
+    border: none;
+    margin: 5px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.container {
+    width: 90%;
+    max-width: 650px;
+    margin: 25px auto;
+}
+
+.profile {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.avatar {
+    font-size: 55px;
+}
+
+.profile h2 {
+    margin: 10px;
+}
+
+.post-box, .post, .users-box {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px #ddd;
+}
+
+textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin: 10px 0;
+    resize: vertical;
+}
+
+button {
+    background: #405de6;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #263b80;
+}
+
+.post h3 {
+    margin-bottom: 10px;
+}
+
+.post p {
+    margin: 12px 0;
+}
+
+.comment {
+    background: #f0f2f5;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 5px;
+}
+
+.comment-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-top: 10px;
+}
+
+.hidden {
+    display: none;
+}
+
+.followers {
+    color: #555;
+    margin: 10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Connect 🌐</h1>
+    <p>Share Your Moments With Everyone</p>
+</header>
+
+<nav>
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('profile')">My Profile</button>
+    <button onclick="showPage('users')">Users</button>
+</nav>
+
+<div class="container">
+
+    <!-- HOME PAGE -->
+
+    <section id="home">
+
+        <div class="post-box">
+
+            <h2>Create New Post</h2>
+
+            <textarea id="postText"
+            placeholder="What's on your mind?"></textarea>
+
+            <button onclick="createPost()">Publish Post</button>
+
+        </div>
+
+        <h2>Recent Posts</h2>
+
+        <div id="posts"></div>
+
+    </section>
+
+
+    <!-- PROFILE PAGE -->
+
+    <section id="profile" class="hidden">
+
+        <div class="profile">
+
+            <div class="avatar">👩</div>
+
+            <h2 id="profileName">Pratibha</h2>
+
+            <p>Welcome to my social profile!</p>
+
+            <p class="followers">
+                Followers: <span id="followerCount">0</span>
+            </p>
+
+            <p>Total Posts: <span id="myPostCount">0</span></p>
+
+        </div>
+
+    </section>
+
+
+    <!-- USERS PAGE -->
+
+    <section id="users" class="hidden">
+
+        <div class="users-box">
+
+            <h2>Suggested Users</h2>
+
+            <div id="userList"></div>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+// User Data
+
+const users = [
+    {id: 1, name: "Rahul"},
+    {id: 2, name: "Sneha"},
+    {id: 3, name: "Amit"},
+    {id: 4, name: "Priya"}
+];
+
+// Current User
+
+const currentUser = "Pratibha";
+
+// Load Data From LocalStorage
+
+let posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+let following = JSON.parse(localStorage.getItem("following")) || [];
+
+
+// Save Data
+
+function saveData() {
+
+    localStorage.setItem("posts", JSON.stringify(posts));
+
+    localStorage.setItem("following", JSON.stringify(following));
+
+}
+
+
+// Create Post
+
+function createPost() {
+
+    let text = document.getElementById("postText").value.trim();
+
+    if(text === "") {
+
+        alert("Please write something!");
+
+        return;
+
+    }
+
+    let post = {
+
+        id: Date.now(),
+
+        username: currentUser,
+
+        content: text,
+
+        likes: [],
+
+        comments: []
+
+    };
+
+    posts.unshift(post);
+
+    saveData();
+
+    document.getElementById("postText").value = "";
+
+    displayPosts();
+
+    updateProfile();
+
+    alert("Post Published Successfully!");
+
+}
+
+
+// Display Posts
+
+function displayPosts() {
+
+    let output = "";
+
+    if(posts.length === 0) {
+
+        output = "<p>No posts available. Create your first post!</p>";
+
+    }
+
+    posts.forEach(function(post) {
+
+        output += `
+
+        <div class="post">
+
+            <h3>👤 ${post.username}</h3>
+
+            <p>${escapeHTML(post.content)}</p>
+
+            <p>❤️ ${post.likes.length} Likes</p>
+
+            <button onclick="likePost(${post.id})">
+
+                ${post.likes.includes(currentUser) ? "Unlike" : "Like"}
+
+            </button>
+
+            <h4>Comments</h4>
+
+            <div>
+
+                ${post.comments.map(c =>
+                    `<div class="comment">
+                    <b>${escapeHTML(c.username)}:</b>
+                    ${escapeHTML(c.text)}
+                    </div>`
+                ).join("")}
+
+            </div>
+
+            <input class="comment-input"
+            id="comment${post.id}"
+            placeholder="Write a comment...">
+
+            <button onclick="addComment(${post.id})">
+                Add Comment
+            </button>
+
+        </div>
+
+        `;
+
+    });
+
+    document.getElementById("posts").innerHTML = output;
+
+}
+
+
+// Prevent HTML injection in user text
+
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, function(char) {
+
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+
+    });
+
+}
+
+
+// Like / Unlike Post
+
+function likePost(id) {
+
+    let post = posts.find(p => p.id === id);
+
+    if(post.likes.includes(currentUser)) {
+
+        post.likes = post.likes.filter(
+            name => name !== currentUser
+        );
+
+    } else {
+
+        post.likes.push(currentUser);
+
+    }
+
+    saveData();
+
+    displayPosts();
+
+}
+
+
+// Add Comment
+
+function addComment(id) {
+
+    let input = document.getElementById("comment" + id);
+
+    let text = input.value.trim();
+
+    if(text === "") {
+
+        alert("Please write a comment!");
+
+        return;
+
+    }
+
+    let post = posts.find(p => p.id === id);
+
+    post.comments.push({
+
+        username: currentUser,
+
+        text: text
+
+    });
+
+    saveData();
+
+    displayPosts();
+
+}
+
+
+// Follow / Unfollow User
+
+function followUser(id) {
+
+    let user = users.find(u => u.id === id);
+
+    if(following.includes(id)) {
+
+        following = following.filter(
+            userId => userId !== id
+        );
+
+        alert("Unfollowed " + user.name);
+
+    } else {
+
+        following.push(id);
+
+        alert("You are now following " + user.name);
+
+    }
+
+    saveData();
+
+    displayUsers();
+
+    updateProfile();
+
+}
+
+
+// Display Users
+
+function displayUsers() {
+
+    let output = "";
+
+    users.forEach(function(user) {
+
+        output += `
+
+        <div class="post">
+
+            <h3>👤 ${user.name}</h3>
+
+            <button onclick="followUser(${user.id})">
+
+                ${following.includes(user.id)
+                ? "Unfollow"
+                : "Follow"}
+
+            </button>
+
+        </div>
+
+        `;
+
+    });
+
+    document.getElementById("userList").innerHTML = output;
+
+}
+
+
+// Update Profile
+
+function updateProfile() {
+
+    document.getElementById("followerCount").innerText =
+    following.length;
+
+    let count = posts.filter(
+        p => p.username === currentUser
+    ).length;
+
+    document.getElementById("myPostCount").innerText = count;
+
+}
+
+
+// Page Navigation
+
+function showPage(page) {
+
+    document.getElementById("home").classList.add("hidden");
+
+    document.getElementById("profile").classList.add("hidden");
+
+    document.getElementById("users").classList.add("hidden");
+
+    document.getElementById(page).classList.remove("hidden");
+
+}
+
+
+// Start Application
+
+displayPosts();
+
+displayUsers();
+
+updateProfile();
+
+</script>
+
+</body>
+</html>
